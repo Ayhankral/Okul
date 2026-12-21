@@ -61,8 +61,26 @@ jobs:
           echo "Installed build-tools:"
           ls -1 "$SDK_ROOT/build-tools" 2>/dev/null || true
 
-      - name: Verify required project files
+      - name: Restore and verify required project files
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
+          if [ ! -f "app/google-services.json" ]; then
+            if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+              echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
+            else
+              echo "::error::app/google-services.json is missing in Ayhankral/Okul."
+              echo "Fix: Either add app/google-services.json inside GitHub repo folder 'app/' OR add a repository secret named GOOGLE_SERVICES_JSON under Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+          fi
+
+          python3 -m json.tool app/google-services.json >/dev/null || {
+            echo "::error::app/google-services.json is not valid JSON. Check the file content or GOOGLE_SERVICES_JSON secret."
+            exit 1
+          }
+
           MISSING=0
           for f in \
             "app/google-services.json" \
