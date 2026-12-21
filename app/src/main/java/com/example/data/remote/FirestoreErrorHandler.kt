@@ -1,7 +1,10 @@
 package com.example.data.remote
 
 import android.util.Log
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
@@ -61,15 +64,56 @@ fun handleFirestoreError(
 
 fun toTurkishErrorMessage(error: Throwable?): String {
     if (error == null) return "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin."
-    val firestoreCode = generateSequence(error) { it.cause }
+    val causes = generateSequence(error) { it.cause }.toList()
+
+    val authException = causes.filterIsInstance<FirebaseAuthException>().firstOrNull()
+    if (authException != null) {
+        return when (authException.errorCode) {
+            "ERROR_NETWORK_REQUEST_FAILED" ->
+                "İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin."
+            "ERROR_OPERATION_NOT_ALLOWED" ->
+                "Google ile Giriş sağlayıcısı Firebase Console'da etkin değil."
+            "ERROR_USER_DISABLED" ->
+                "Bu hesap yönetici tarafından devre dışı bırakılmış."
+            "ERROR_INVALID_CREDENTIAL", "ERROR_INVALID_USER_TOKEN" ->
+                "Google oturum bilgisi doğrulanamadı. Tekrar giriş yapmayı deneyin."
+            else ->
+                "Kimlik doğrulama hatası (${authException.errorCode}). Lütfen tekrar deneyin."
+        }
+    }
+
+    val noCredential = causes.filterIsInstance<NoCredentialException>().firstOrNull()
+    if (noCredential != null) {
+        return "Cihazınızda kullanılabilir Google hesabı bulunamadı veya bu APK'nın SHA-1 parmak izi Firebase Console'a ekli değil."
+    }
+
+    val credentialException = causes.filterIsInstance<GetCredentialException>().firstOrNull()
+    if (credentialException != null) {
+        val detail = credentialException.message.orEmpty()
+        return when {
+            detail.contains("DEVELOPER_ERROR", ignoreCase = true) ||
+                detail.contains("28444") ||
+                detail.contains("[10]") ||
+                detail.contains("10:") ||
+                detail.contains("SHA", ignoreCase = true) ->
+                "Google ile Giriş yapılandırma hatası: Bu APK'nın SHA-1 imzası Firebase Console'a eklenmemiş."
+            detail.contains("network", ignoreCase = true) ||
+                detail.contains("timeout", ignoreCase = true) ->
+                "Google sunucularına bağlanılamadı. İnternet bağlantınızı kontrol edin."
+            else ->
+                "Google ile Giriş başarısız oldu (${credentialException.type.substringAfterLast('.')}). SHA-1 ayarını ve internet bağlantısını kontrol edin."
+        }
+    }
+
+    val firestoreCode = causes
         .filterIsInstance<FirebaseFirestoreException>()
         .firstOrNull()?.code
 
     return when (firestoreCode) {
         FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-            "Bu işlem için yetkiniz bulunmuyor."
+            "Hesap kaydı için izin hatası oluştu. Kullanıcı adını ve bilgilerinizi kontrol edip tekrar deneyin."
         FirebaseFirestoreException.Code.UNAVAILABLE ->
-            "İnternet bağlantısı kurulamadı. Çevrimdışı önbellek kullanılıyor."
+            "İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin."
         FirebaseFirestoreException.Code.UNAUTHENTICATED ->
             "Oturum süreniz doldu. Lütfen tekrar giriş yapın."
         FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
@@ -88,8 +132,8 @@ fun toTurkishErrorMessage(error: Throwable?): String {
                 msg.contains("network", ignoreCase = true) || msg.contains("offline", ignoreCase = true) ->
                     "İnternet bağlantısı yok. Lütfen bağlantınızı kontrol edin."
                 msg.contains("username", ignoreCase = true) || msg.contains("kullanıcı adı", ignoreCase = true) ->
-                    "Bu kullanıcı adı zaten kullanılıyor."
-                msg.isNotBlank() && msg.length <= 140 && !msg.contains("PERMISSION_DENIED") ->
+                    msg
+                msg.isNotBlank() && msg.length <= 160 && !msg.contains("PERMISSION_DENIED") ->
                     msg
                 else -> "İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin."
             }

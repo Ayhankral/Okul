@@ -24,6 +24,12 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidUsernameId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 32 &&
+        id.matches('^[a-z0-9._\\-]+$') &&
+        !id.matches('^\\.+$');
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -346,17 +352,17 @@ service cloud.firestore {
 
     // Username uniqueness reservation
     match /usernames/{username} {
-      allow get: if isSignedIn() && isValidId(username);
+      allow get: if isSignedIn() && isValidUsernameId(username);
       allow list: if false;
       allow create: if isSignedIn() &&
-        isValidId(username) &&
+        isValidUsernameId(username) &&
         incoming().keys().hasAll(['userId', 'username', 'createdAt']) &&
         incoming().keys().hasOnly(['userId', 'username', 'createdAt']) &&
         incoming().userId == request.auth.uid &&
         incoming().username == username &&
         isValidUsernameReservation(incoming());
       allow update: if false;
-      allow delete: if isValidId(username) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow delete: if isValidUsernameId(username) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
     }
 
     // Users & PII Profiles (Strict isolation: owner or SUPER_ADMIN only)

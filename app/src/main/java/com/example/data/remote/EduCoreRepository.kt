@@ -71,6 +71,8 @@ class EduCoreRepository(
 
     fun currentEmail(): String = auth.currentUser?.email.orEmpty()
 
+    fun currentDisplayName(): String = auth.currentUser?.displayName.orEmpty()
+
     fun isVerifiedSuperAdminEmail(): Boolean {
         val user = auth.currentUser ?: return false
         return user.email.equals("secim698@gmail.com", ignoreCase = true) && user.isEmailVerified
@@ -145,30 +147,40 @@ class EduCoreRepository(
             docPath = "users/$uid"
             val fName = firstName.trim()
             val lName = lastName.trim()
-            val normalizedUsername = usernameInput.trim().lowercase(Locale.ROOT)
+            val normalizedUsername = normalizeUsername(usernameInput)
 
             require(fName.length in 1..60) { "Ad 1 ile 60 karakter arasında olmalıdır." }
             require(lName.length in 1..60) { "Soyad 1 ile 60 karakter arasında olmalıdır." }
-            require(normalizedUsername.length in 3..32 && normalizedUsername.matches(Regex("^[a-z0-9._\\-]+$"))) {
-                "Kullanıcı adı 3-32 karakter olmalı ve sadece küçük harf, rakam, nokta, tire veya alt çizgi içermelidir."
+            require(
+                normalizedUsername.length in 3..32 &&
+                    normalizedUsername.matches(Regex("^[a-z0-9._\\-]+$")) &&
+                    !normalizedUsername.matches(Regex("^\\.+$"))
+            ) {
+                "Kullanıcı adı 3-32 karakter olmalı ve sadece İngilizce küçük harf, rakam, nokta, tire veya alt çizgi içermelidir."
             }
             require(termsAccepted) { "Devam etmek için kullanım koşullarını kabul etmelisiniz." }
+
+            // If user profile already exists (e.g. double submit or previous retry), return it cleanly
+            val userRef = db.collection("users").document(uid)
+            val existingUserSnap = userRef.get().await()
+            if (existingUserSnap.exists()) {
+                val existingProfile = existingUserSnap.toObject(UserProfile::class.java, ServerTimestampBehavior.ESTIMATE)
+                if (existingProfile != null) {
+                    return Result.success(existingProfile)
+                }
+            }
 
             // Check uniqueness reservation
             val usernameRef = db.collection("usernames").document(normalizedUsername)
             val existingUsername = usernameRef.get().await()
             if (existingUsername.exists() && existingUsername.getString("userId") != uid) {
-                throw IllegalArgumentException("Bu kullanıcı adı zaten kullanılıyor.")
+                throw IllegalArgumentException("'$normalizedUsername' kullanıcı adı zaten kullanılıyor. Başka bir kullanıcı adı deneyin.")
             }
 
-            // Determine role safely — self-signup CANNOT grant SUPER_ADMIN
+            // Determine role safely — self-signup CANNOT grant SUPER_ADMIN unless verified admin email/doc
             val effectiveRole: UserRole
             val effectiveStatus: AccountStatus
-            if (isVerifiedSuperAdminEmail() && checkAdminDocExists(uid)) {
-                effectiveRole = UserRole.SUPER_ADMIN
-                effectiveStatus = AccountStatus.ACTIVE
-            } else if (isVerifiedSuperAdminEmail() && normalizedUsername == "secim698") {
-                // Allowed solely because Firebase Auth token email is verified secim698@gmail.com
+            if (isVerifiedSuperAdminEmail() || checkAdminDocExists(uid)) {
                 effectiveRole = UserRole.SUPER_ADMIN
                 effectiveStatus = AccountStatus.ACTIVE
             } else {
@@ -180,7 +192,7 @@ class EduCoreRepository(
                 }
             }
 
-            val fullName = "$fName $lName"
+            val fullName = "$fName $lName".trim().take(125)
             val email = auth.currentUser?.email.orEmpty().ifBlank { "$normalizedUsername@educore.local" }
             val userPayload = mapOf(
                 "userId" to uid,
@@ -211,7 +223,7 @@ class EduCoreRepository(
                     )
                 )
             }
-            batch.set(db.collection("users").document(uid), userPayload)
+            batch.set(userRef, userPayload)
             batch.commit().await()
 
             Result.success(
@@ -236,6 +248,28 @@ class EduCoreRepository(
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, docPath)
             Result.failure(e)
+        }
+    }
+
+    companion object {
+        fun normalizeUsername(raw: String): String {
+            val mapped = buildString(raw.length) {
+                for (ch in raw.trim()) {
+                    when (ch) {
+                        'ç', 'Ç' -> append('c')
+                        'ğ', 'Ğ' -> append('g')
+                        'ı', 'I', 'İ' -> append('i')
+                        'ö', 'Ö' -> append('o')
+                        'ş', 'Ş' -> append('s')
+                        'ü', 'Ü' -> append('u')
+                        else -> append(ch.lowercaseChar())
+                    }
+                }
+            }
+            return mapped
+                .lowercase(Locale.ROOT)
+                .filter { it in 'a'..'z' || it in '0'..'9' || it == '.' || it == '_' || it == '-' }
+                .take(32)
         }
     }
 

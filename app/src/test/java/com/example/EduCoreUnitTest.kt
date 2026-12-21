@@ -7,6 +7,8 @@ import com.example.data.model.AttendanceStatus
 import com.example.data.model.GradeEntry
 import com.example.data.model.GradeType
 import com.example.data.model.UserRole
+import androidx.credentials.exceptions.NoCredentialException
+import com.example.data.remote.EduCoreRepository
 import com.example.data.remote.toTurkishErrorMessage
 import com.example.data.util.GradeCalculator
 import org.junit.Assert.assertEquals
@@ -57,5 +59,18 @@ class EduCoreUnitTest {
     fun errorMessageMapper_returnsTurkishForNetworkErrors() {
         val msg = toTurkishErrorMessage(RuntimeException("Device is offline due to network loss"))
         assertTrue(msg.contains("İnternet", ignoreCase = true))
+    }
+
+    @Test
+    fun normalizeUsername_convertsTurkishCharactersAndKeepsDots() {
+        assertEquals("aysegul.ozer", EduCoreRepository.normalizeUsername("Ayşegül.Özer"))
+        assertEquals("isil_cagri-12", EduCoreRepository.normalizeUsername("Işıl_Çağrı-12"))
+        assertEquals("ali.demir", EduCoreRepository.normalizeUsername("  Ali.Demir! "))
+    }
+
+    @Test
+    fun errorMessageMapper_explainsSha1OnNoCredentialException() {
+        val msg = toTurkishErrorMessage(NoCredentialException("No credentials available"))
+        assertTrue(msg.contains("SHA-1", ignoreCase = true))
     }
 }

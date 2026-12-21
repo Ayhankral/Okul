@@ -135,6 +135,7 @@ private fun EduCoreRoot(
                 profile == null -> {
                     RegistrationProfileScreen(
                         email = viewModel.currentEmail(),
+                        initialDisplayName = viewModel.currentDisplayName(),
                         isVerifiedSuperAdmin = viewModel.isVerifiedSuperAdminEmail(),
                         isBusy = isBusy,
                         onSubmit = viewModel::completeRegistration,

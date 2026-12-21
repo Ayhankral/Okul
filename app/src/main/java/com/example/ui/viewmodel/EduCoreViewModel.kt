@@ -243,6 +243,7 @@ class EduCoreViewModel(
 
     fun isVerifiedSuperAdminEmail(): Boolean = repository.isVerifiedSuperAdminEmail()
     fun currentEmail(): String = repository.currentEmail()
+    fun currentDisplayName(): String = repository.currentDisplayName()
 
     // --- PREFERENCES ---
     fun setThemePreference(theme: ThemePreference) {
