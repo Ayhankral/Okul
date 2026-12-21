@@ -14,11 +14,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Configure Android SDK and accept licenses
         run: |
@@ -49,7 +49,7 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
           set -o pipefail
 
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;36.0.0" || true
           if [ ! -d "$SDK_ROOT/platforms/android-37.0" ] && [ ! -d "$SDK_ROOT/platforms/android-37" ]; then
             "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37.0" || \
             "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37" || \
@@ -60,6 +60,29 @@ jobs:
           ls -1 "$SDK_ROOT/platforms" 2>/dev/null || true
           echo "Installed build-tools:"
           ls -1 "$SDK_ROOT/build-tools" 2>/dev/null || true
+
+      - name: Verify required project files
+        run: |
+          MISSING=0
+          for f in \
+            "app/google-services.json" \
+            "app/src/main/res/values/firebase_applet_config.xml" \
+            "app/src/main/res/font/inter.ttf" \
+            "app/src/main/res/font/plus_jakarta_sans.ttf" \
+            "app/src/main/res/drawable/img_auth_hero.jpg" \
+            "app/src/main/res/drawable/img_empty_school.jpg" \
+            "app/src/main/res/drawable/img_educore_icon_fg.jpg" \
+            "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"; do
+            if [ ! -f "$f" ]; then
+              echo "::error::MISSING FILE IN GITHUB REPO: $f"
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            echo "Some files were not pushed to GitHub by sync. Please verify those files exist in Ayhankral/Okul."
+            exit 1
+          fi
+          echo "All required files verified."
 
       - name: Ensure debug.keystore exists for signing
         run: |
@@ -79,14 +102,35 @@ jobs:
 
       - name: Build Debug APK
         run: |
+          set +e
+          GRADLE_ARGS=(:app:assembleDebug --no-daemon --no-configuration-cache -Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.workers.max=2)
           if [ -f ./gradlew ] && [ -f ./gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+            ./gradlew "${GRADLE_ARGS[@]}" 2>&1 | tee build.log
           else
             echo "gradlew not found in repository; using Gradle 9.3.1 from setup-gradle."
-            gradle :app:assembleDebug --no-daemon --stacktrace
+            gradle "${GRADLE_ARGS[@]}" 2>&1 | tee build.log
           fi
+          STATUS=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "================ ERROR SUMMARY ================"
+            grep -nE "FAILURE:|What went wrong:|^\* Try:|^> |^e: |error:|Exception:|No such file|not found|Unresolved reference|OutOfMemory" build.log | tail -n 50 || tail -n 50 build.log
+            echo "================ END SUMMARY ================"
+            exit "$STATUS"
+          fi
+
           cp app/build/outputs/apk/debug/app-debug.apk EduCore-Ultra-debug.apk
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-error-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
