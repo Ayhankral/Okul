@@ -1,0 +1,6 @@
+{
+  "name": "EduCore Ultra",
+  "description": "Rol tabanlı modern Android eğitim, öğrenci, öğretmen, veli ve okul yönetim sistemi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

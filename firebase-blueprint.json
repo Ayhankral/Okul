@@ -1,0 +1,409 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted server-managed SUPER_ADMIN registry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "role", "createdAt"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Unique lowercase username reservation mapped to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Primary user profile containing role, status, and contact PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "fullName": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["STUDENT", "PARENT", "TEACHER", "SUPER_ADMIN"] },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "PENDING_APPROVAL", "SUSPENDED", "DELETE_REQUESTED"] },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "studentNumber": { "type": "string" },
+        "termsAccepted": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "themePreference": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "languagePreference": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "firstName", "lastName", "fullName", "username", "email", "role", "accountStatus", "termsAccepted", "createdAt", "updatedAt"]
+    },
+    "StudentRecord": {
+      "title": "StudentRecord",
+      "description": "Academic student profile with denormalized parentUids and teacherUids.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "studentNumber": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "branchName": { "type": "string" },
+        "termAverage": { "type": "number" },
+        "generalAverage": { "type": "number" },
+        "excusedAbsences": { "type": "number" },
+        "unexcusedAbsences": { "type": "number" },
+        "archived": { "type": "boolean" },
+        "parentUids": { "type": "array" },
+        "teacherUids": { "type": "array" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "studentNumber", "classId", "className", "branchName", "archived", "parentUids", "teacherUids", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TeacherRecord": {
+      "title": "TeacherRecord",
+      "description": "Teacher record containing assigned classes and subjects.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "branchTitle": { "type": "string" },
+        "assignedClassIds": { "type": "array" },
+        "assignedSubjectIds": { "type": "array" },
+        "approved": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "branchTitle", "assignedClassIds", "assignedSubjectIds", "approved", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ParentRecord": {
+      "title": "ParentRecord",
+      "description": "Parent profile tracking verified linked student IDs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "linkedStudentUids": { "type": "array" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "linkedStudentUids", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ParentStudentLink": {
+      "title": "ParentStudentLink",
+      "description": "Verification workflow linking a parent UID to a student UID.",
+      "type": "object",
+      "properties": {
+        "parentUid": { "type": "string" },
+        "parentName": { "type": "string" },
+        "studentUid": { "type": "string" },
+        "studentNumber": { "type": "string" },
+        "studentName": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["parentUid", "parentName", "studentNumber", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "Classroom and branch cohort definition.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "gradeLevel": { "type": "integer" },
+        "branchName": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "classroomCode": { "type": "string" },
+        "assignedTeacherUids": { "type": "array" },
+        "studentCount": { "type": "integer" },
+        "averageScore": { "type": "number" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "gradeLevel", "branchName", "academicYear", "assignedTeacherUids", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "School section/branch definition.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Academic subject with configurable weekly hours.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "weeklyHours": { "type": "integer" },
+        "teacherUid": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "weeklyHours", "classId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "GradeEntry": {
+      "title": "GradeEntry",
+      "description": "Subject grade entry visible only to the student, verified parents, assigned teacher, and admin.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentNumber": { "type": "string" },
+        "parentUids": { "type": "array" },
+        "teacherUid": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "termName": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "gradeType": { "type": "string", "enum": ["WRITTEN", "ORAL", "PRACTICAL", "PROJECT"] },
+        "score": { "type": "number" },
+        "weightPercent": { "type": "number" },
+        "weeklyHours": { "type": "integer" },
+        "note": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "studentName", "studentNumber", "parentUids", "teacherUid", "classId", "subjectId", "subjectName", "termName", "academicYear", "gradeType", "score", "weightPercent", "weeklyHours", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily student attendance entry.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentNumber": { "type": "string" },
+        "parentUids": { "type": "array" },
+        "teacherUid": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "status": { "type": "string", "enum": ["EXCUSED", "UNEXCUSED", "LATE"] },
+        "durationDays": { "type": "number" },
+        "reason": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "studentName", "parentUids", "teacherUid", "classId", "dateKey", "status", "durationDays", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ExamItem": {
+      "title": "ExamItem",
+      "description": "Scheduled exam record.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "teacherUid": { "type": "string" },
+        "examType": { "type": "string", "enum": ["WRITTEN", "ORAL", "PRACTICAL", "QUIZ"] },
+        "examDate": { "type": "string" },
+        "classroom": { "type": "string" },
+        "gradesPublished": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subjectId", "subjectName", "classId", "className", "teacherUid", "examType", "examDate", "gradesPublished", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AssignmentItem": {
+      "title": "AssignmentItem",
+      "description": "Homework assignment and tracking status.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "teacherUid": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "attachmentLabel": { "type": "string" },
+        "completedByUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "subjectName", "classId", "className", "teacherUid", "dueDate", "completedByUids", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TimetableEntry": {
+      "title": "TimetableEntry",
+      "description": "Weekly class timetable slot.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "dayOfWeek": { "type": "integer" },
+        "period": { "type": "integer" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "teacherUid": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "classroom": { "type": "string" },
+        "changedNotice": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "className", "dayOfWeek", "period", "startTime", "endTime", "subjectName", "teacherName", "classroom", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "School announcement filtered by audience keys.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": { "type": "string" },
+        "audienceKeys": { "type": "array" },
+        "audienceLabel": { "type": "string" },
+        "priority": { "type": "string", "enum": ["NORMAL", "IMPORTANT", "URGENT"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "authorUid", "authorName", "authorRole", "audienceKeys", "audienceLabel", "priority", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User-scoped notification with read state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string", "enum": ["GRADE", "ATTENDANCE", "ASSIGNMENT", "EXAM", "ANNOUNCEMENT", "TIMETABLE", "SECURITY"] },
+        "read": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "category", "read", "createdBy", "createdAt"]
+    },
+    "AcademicYear": {
+      "title": "AcademicYear",
+      "description": "Academic year definition.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "active": { "type": "boolean" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Term": {
+      "title": "Term",
+      "description": "School term definition within an academic year.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "academicYear", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit trail record for critical mutations.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "action", "entityType", "entityId", "summary", "createdAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global configurable school and grade weight settings.",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string" },
+        "activeAcademicYear": { "type": "string" },
+        "activeTerm": { "type": "string" },
+        "writtenWeight": { "type": "number" },
+        "oralWeight": { "type": "number" },
+        "practicalWeight": { "type": "number" },
+        "projectWeight": { "type": "number" },
+        "absenceWarningLimit": { "type": "number" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolName", "activeAcademicYear", "activeTerm", "writtenWeight", "oralWeight", "practicalWeight", "projectWeight", "absenceWarningLimit", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": { "schema": { "$ref": "AdminRecord" }, "description": "Trusted SUPER_ADMIN registry" },
+    "/usernames/{username}": { "schema": { "$ref": "UsernameReservation" }, "description": "Unique username locks" },
+    "/users/{userId}": { "schema": { "$ref": "UserProfile" }, "description": "User accounts and PII profiles" },
+    "/students/{studentId}": { "schema": { "$ref": "StudentRecord" }, "description": "Student academic records" },
+    "/teachers/{teacherId}": { "schema": { "$ref": "TeacherRecord" }, "description": "Teacher assignments" },
+    "/parents/{parentId}": { "schema": { "$ref": "ParentRecord" }, "description": "Parent records" },
+    "/parent_student_links/{linkId}": { "schema": { "$ref": "ParentStudentLink" }, "description": "Parent-student verification links" },
+    "/classes/{classId}": { "schema": { "$ref": "SchoolClass" }, "description": "School classes" },
+    "/branches/{branchId}": { "schema": { "$ref": "Branch" }, "description": "School branches" },
+    "/subjects/{subjectId}": { "schema": { "$ref": "Subject" }, "description": "Subjects and weekly hours" },
+    "/grades/{gradeId}": { "schema": { "$ref": "GradeEntry" }, "description": "Student grade records" },
+    "/attendance/{attendanceId}": { "schema": { "$ref": "AttendanceRecord" }, "description": "Attendance records" },
+    "/exams/{examId}": { "schema": { "$ref": "ExamItem" }, "description": "Scheduled exams" },
+    "/assignments/{assignmentId}": { "schema": { "$ref": "AssignmentItem" }, "description": "Homework assignments" },
+    "/timetables/{slotId}": { "schema": { "$ref": "TimetableEntry" }, "description": "Weekly timetables" },
+    "/announcements/{announcementId}": { "schema": { "$ref": "Announcement" }, "description": "Targeted school announcements" },
+    "/notifications/{notificationId}": { "schema": { "$ref": "NotificationItem" }, "description": "User notifications" },
+    "/academic_years/{yearId}": { "schema": { "$ref": "AcademicYear" }, "description": "Academic years" },
+    "/terms/{termId}": { "schema": { "$ref": "Term" }, "description": "Terms" },
+    "/audit_logs/{logId}": { "schema": { "$ref": "AuditLog" }, "description": "Immutable audit logs" },
+    "/app_settings/{settingId}": { "schema": { "$ref": "AppSettings" }, "description": "School & weight settings" }
+  }
+}
